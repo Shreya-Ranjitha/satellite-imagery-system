@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - SIMS</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛰️ SIMS Dashboard</h1>
+            <div class="user-info" id="userInfo">
+                <div class="spinner"></div>
+            </div>
+        </div>
+
+        <div id="alert-container"></div>
+
+        <!-- Loading screen -->
+        <div id="loadingScreen" style="text-align: center; padding: 50px;">
+            <div class="spinner"></div>
+            <p>Loading dashboard...</p>
+        </div>
+
+        <!-- Main dashboard content (initially hidden) -->
+        <div id="dashboardContent" style="display: none;">
+            <div class="dashboard-grid">
+                <div class="dashboard-card">
+                    <h3>📋 Tasks</h3>
+                    <p>Manage and track your satellite imagery analysis tasks</p>
+                    <a href="/tasks" class="btn">View Tasks</a>
+                </div>
+                
+                <div class="dashboard-card">
+                    <h3>🛰️ Satellites</h3>
+                    <p>Monitor satellite systems and capabilities</p>
+                    <a href="/satellites" class="btn">View Satellites</a>
+                </div>
+                
+                <div class="dashboard-card">
+                    <h3>📊 Reports</h3>
+                    <p>Access analysis reports and insights</p>
+                    <a href="/reports" class="btn">View Reports</a>
+                </div>
+                
+                <div class="dashboard-card">
+                    <h3>📷 Images</h3>
+                    <p>Browse and manage satellite imagery</p>
+                    <button onclick="showAlert('Images feature coming soon!', 'info')" class="btn">View Images</button>
+                </div>
+                
+                <div class="dashboard-card">
+                    <h3>📝 Requests</h3>
+                    <p>Create and track imagery requests</p>
+                    <button onclick="showAlert('Requests feature coming soon!', 'info')" class="btn">View Requests</button>
+                </div>
+                
+                <div class="dashboard-card">
+                    <h3>⚙️ Settings</h3>
+                    <p>Manage your account and preferences</p>
+                    <button onclick="showAlert('Settings feature coming soon!', 'info')" class="btn">Settings</button>
+                </div>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="card" style="margin-top: 30px;">
+                <h2>System Overview</h2>
+                <div class="dashboard-grid">
+                    <div class="dashboard-card">
+                        <h3 id="totalTasks">-</h3>
+                        <p>Total Tasks</p>
+                    </div>
+                    <div class="dashboard-card">
+                        <h3 id="totalSatellites">-</h3>
+                        <p>Active Satellites</p>
+                    </div>
+                    <div class="dashboard-card">
+                        <h3 id="totalReports">-</h3>
+                        <p>Generated Reports</p>
+                    </div>
+                    <div class="dashboard-card">
+                        <h3 id="userCount">-</h3>
+                        <p>System Users</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Activity -->
+            <div class="card" style="margin-top: 30px;">
+                <h2>Recent Activity</h2>
+                <div id="recentActivity">
+                    <p style="text-align: center; color: #666; padding: 20px;">Loading recent activity...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Dashboard page loaded');
+            checkAuthenticationAndLoadDashboard();
+        });
+
+        async function checkAuthenticationAndLoadDashboard() {
+            try {
+                console.log('Checking authentication on dashboard...');
+                
+                const response = await fetch('/api/auth/me', {
+                    method: 'GET',
+                    credentials: 'include'
+                });
+                
+                console.log('Auth response status:', response.status);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    currentUser = data.user;
+                    console.log('User authenticated:', currentUser);
+                    
+                    displayUserInfo(currentUser);
+                    showDashboardContent();
+                    loadDashboardData();
+                } else {
+                    console.log('User not authenticated, redirecting to login');
+                    window.location.href = '/login';
+                }
+            } catch (error) {
+                console.error('Authentication check failed:', error);
+                showAlert('Failed to verify authentication. Redirecting to login...', 'error');
+                setTimeout(() => {
+                    window.location.href = '/login';
+                }, 2000);
+            }
+        }
+
+        function displayUserInfo(user) {
+            const userInfo = document.getElementById('userInfo');
+            userInfo.innerHTML = `
+                <div style="text-align: center;">
+                    <h3>Welcome, ${user.Name}!</h3>
+                    <p><strong>ID:</strong> ${user.User_ID} | <strong>Role:</strong> ${user.Role} | <strong>Organization:</strong> ${user.Organisation}</p>
+                    <button onclick="logout()" class="logout-btn">Logout</button>
+                </div>
+            `;
+        }
+
+        function showDashboardContent() {
+            document.getElementById('loadingScreen').style.display = 'none';
+            document.getElementById('dashboardContent').style.display = 'block';
+        }
+
+        async function loadDashboardData() {
+            try {
+                // Load basic stats
+                await Promise.all([
+                    loadTaskStats(),
+                    loadSatelliteStats(),
+                    loadReportStats(),
+                    loadRecentActivity()
+                ]);
+            } catch (error) {
+                console.error('Error loading dashboard data:', error);
+                showAlert('Some dashboard data could not be loaded', 'warning');
+            }
+        }
+
+        async function loadTaskStats() {
+            try {
+                const response = await fetch('/api/tasks', {
+                    credentials: 'include'
+                });
+                if (response.ok) {
+                    const tasks = await response.json();
+                    document.getElementById('totalTasks').textContent = tasks.length;
+                } else {
+                    document.getElementById('totalTasks').textContent = '0';
+                }
+            } catch (error) {
+                console.log('Could not load tasks:', error);
+                document.getElementById('totalTasks').textContent = '-';
+            }
+        }
+
+        async function loadSatelliteStats() {
+            try {
+                const response = await fetch('/api/satellites', {
+                    credentials: 'include'
+                });
+                if (response.ok) {
+                    const satellites = await response.json();
+                    document.getElementById('totalSatellites').textContent = satellites.length;
+                } else {
+                    document.getElementById('totalSatellites').textContent = '0';
+                }
+            } catch (error) {
+                console.log('Could not load satellites:', error);
+                document.getElementById('totalSatellites').textContent = '-';
+            }
+        }
+
+        async function loadReportStats() {
+            try {
+                const response = await fetch('/api/reports', {
+                    credentials: 'include'
+                });
+                if (response.ok) {
+                    const reports = await response.json();
+                    document.getElementById('totalReports').textContent = reports.length;
+                } else {
+                    document.getElementById('totalReports').textContent = '0';
+                }
+            } catch (error) {
+                console.log('Could not load reports:', error);
+                document.getElementById('totalReports').textContent = '-';
+            }
+        }
+
+        async function loadRecentActivity() {
+            const activityDiv = document.getElementById('recentActivity');
+            try {
+                // For now, show a simple message
+                activityDiv.innerHTML = `
+                    <div style="padding: 20px; text-align: center;">
+                        <p>Welcome to the Satellite Imagery Management System!</p>
+                        <p>Start by exploring the different sections:</p>
+                        <ul style="text-align: left; display: inline-block; margin-top: 15px;">
+                            <li><a href="/tasks">Manage Tasks</a> - Create and track analysis tasks</li>
+                            <li><a href="/satellites">Satellite Fleet</a> - Manage your satellite systems</li>
+                            <li><a href="/reports">Analysis Reports</a> - Generate and view reports</li>
+                        </ul>
+                    </div>
+                `;
+            } catch (error) {
+                console.log('Could not load activity:', error);
+                activityDiv.innerHTML = '<p style="text-align: center; color: #999;">Could not load recent activity</p>';
+            }
+        }
+
+        async function logout() {
+            try {
+                console.log('Logging out...');
+                showAlert('Logging out...', 'info');
+                
+                const response = await fetch('/api/auth/logout', { 
+                    method: 'POST',
+                    credentials: 'include'
+                });
+                
+                if (response.ok) {
+                    console.log('Logout successful');
+                    window.location.href = '/login';
+                } else {
+                    console.error('Logout failed');
+                    // Force redirect anyway
+                    window.location.href = '/login';
+                }
+            } catch (error) {
+                console.error('Logout error:', error);
+                // Force redirect anyway
+                window.location.href = '/login';
+            }
+        }
+
+        function showAlert(message, type) {
+            console.log('Showing alert:', type, message);
+            
+            const alertContainer = document.getElementById('alert-container');
+            if (!alertContainer) {
+                console.error('Alert container not found');
+                return;
+            }
+            
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type}`;
+            alertDiv.textContent = message;
+            
+            alertContainer.innerHTML = '';
+            alertContainer.appendChild(alertDiv);
+            
+            setTimeout(() => {
+                if (alertDiv.parentNode) {
+                    alertDiv.remove();
+                }
+            }, 5000);
+        }
+
+        // Make functions globally accessible
+        window.logout = logout;
+        window.showAlert = showAlert;
+    </script>
+</body>
+</html>

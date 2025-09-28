@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Satellite Management - SIMS</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛰️ Satellite Fleet Management</h1>
+            <div class="user-info" id="userInfo">
+                <div class="spinner"></div>
+            </div>
+            <div class="nav-links">
+                <a href="/dashboard">Dashboard</a>
+                <a href="/tasks">Tasks</a>
+                <a href="/reports">Reports</a>
+                <button onclick="logout()" class="logout-btn">Logout</button>
+            </div>
+        </div>
+
+        <div id="alert-container"></div>
+
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+                <h2>Satellite Fleet Management</h2>
+                <button onclick="showCreateSatelliteModal()" class="btn" style="width: auto; padding: 12px 25px;">
+                    ➕ Add New Satellite
+                </button>
+            </div>
+
+            <!-- Satellite Statistics -->
+            <div class="dashboard-grid" style="margin-bottom: 30px;">
+                <div class="dashboard-card">
+                    <div class="icon">🛰️</div>
+                    <h3 id="totalSatellites">0</h3>
+                    <p>Total Satellites</p>
+                </div>
+                <div class="dashboard-card">
+                    <div class="icon">👁️</div>
+                    <h3 id="opticalSatellites">0</h3>
+                    <p>Optical</p>
+                </div>
+                <div class="dashboard-card">
+                    <div class="icon">📡</div>
+                    <h3 id="radarSatellites">0</h3>
+                    <p>Radar</p>
+                </div>
+                <div class="dashboard-card">
+                    <div class="icon">📏</div>
+                    <h3 id="avgResolution">0m</h3>
+                    <p>Avg Resolution</p>
+                </div>
+            </div>
+
+            <!-- Search and Filters -->
+            <div class="search-controls">
+                <div class="search-box">
+                    <input type="text" id="searchSatellites" placeholder="Search satellites by name, ID, or operator..." 
+                           onkeyup="searchSatellites()" style="padding-left: 40px;">
+                </div>
+            </div>
+
+            <div class="form-row" style="margin-bottom: 25px;">
+                <div class="form-group">
+                    <label for="filterSatType">Filter by Type</label>
+                    <select id="filterSatType" onchange="filterSatellites()">
+                        <option value="">All Types</option>
+                        <option value="optical">👁️ Optical</option>
+                        <option value="radar">📡 Radar</option>
+                        <option value="thermal">🌡️ Thermal</option>
+                        <option value="multispectral">🌈 Multispectral</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="filterOperator">Filter by Operator</label>
+                    <select id="filterOperator" onchange="filterSatellites()">
+                        <option value="">All Operators</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Satellites Table -->
+            <div class="table-container">
+                <table id="satellitesTable">
+                    <thead>
+                        <tr>
+                            <th>Satellite ID</th>
+                            <th>Name</th>
+                            <th>Type</th>
+                            <th>Operator</th>
+                            <th>Resolution</th>
+                            <th>Status</th>
+                            <th>Added Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="satellitesTableBody">
+                        <tr><td colspan="8" class="loading">Loading satellites...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Create Satellite Modal -->
+        <div id="createSatelliteModal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Add New Satellite</h3>
+                    <span class="close" onclick="hideCreateSatelliteModal()">&times;</span>
+                </div>
+                <form id="createSatelliteForm">
+                    <div class="form-group">
+                        <label for="satelliteName">Satellite Name *</label>
+                        <input type="text" id="satelliteName" name="S_Name" required 
+                               placeholder="e.g., Landsat-9, Sentinel-2A, WorldView-4">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="satelliteType">Type *</label>
+                            <select id="satelliteType" name="Type" required>
+                                <option value="">Select Type</option>
+                                <option value="optical">👁️ Optical</option>
+                                <option value="radar">📡 Radar (SAR)</option>
+                                <option value="thermal">🌡️ Thermal</option>
+                                <option value="multispectral">🌈 Multispectral</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="satelliteOperator">Operator *</label>
+                            <input type="text" id="satelliteOperator" name="Operator" required 
+                                   placeholder="e.g., NASA, ESA, SpaceX, Maxar">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="satelliteResolution">Ground Sample Distance (meters) *</label>
+                        <input type="number" id="satelliteResolution" name="Resolution" step="0.1" min="0.1" required 
+                               placeholder="e.g., 0.31, 10, 30">
+                        <small style="color: #666; font-size: 12px;">
+                            Lower values indicate higher resolution imagery
+                        </small>
+                    </div>
+                    <div class="form-group">
+                        <label for="satelliteDescription">Description</label>
+                        <textarea id="satelliteDescription" name="Description" rows="3" 
+                                placeholder="Optional: Additional details about satellite capabilities, orbit, etc."></textarea>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" onclick="hideCreateSatelliteModal()" class="btn btn-secondary">Cancel</button>
+                        <button type="submit" class="btn">Add Satellite</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Edit Satellite Modal -->
+        <div id="editSatelliteModal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Edit Satellite</h3>
+                    <span class="close" onclick="hideEditSatelliteModal()">&times;</span>
+                </div>
+                <form id="editSatelliteForm">
+                    <input type="hidden" id="editSatelliteId" name="satelliteId">
+                    <div class="form-group">
+                        <label for="editSatelliteName">Satellite Name *</label>
+                        <input type="text" id="editSatelliteName" name="S_Name" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="editSatelliteType">Type *</label>
+                            <select id="editSatelliteType" name="Type" required>
+                                <option value="optical">👁️ Optical</option>
+                                <option value="radar">📡 Radar (SAR)</option>
+                                <option value="thermal">🌡️ Thermal</option>
+                                <option value="multispectral">🌈 Multispectral</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="editSatelliteOperator">Operator *</label>
+                            <input type="text" id="editSatelliteOperator" name="Operator" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="editSatelliteResolution">Ground Sample Distance (meters) *</label>
+                        <input type="number" id="editSatelliteResolution" name="Resolution" step="0.1" min="0.1" required>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" onclick="hideEditSatelliteModal()" class="btn btn-secondary">Cancel</button>
+                        <button type="submit" class="btn">Update Satellite</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- View Satellite Details Modal -->
+        <div id="viewSatelliteModal" class="modal" style="display: none;">
+            <div class="modal-content" style="max-width: 700px;">
+                <div class="modal-header">
+                    <h3>Satellite Details</h3>
+                    <span class="close" onclick="hideViewSatelliteModal()">&times;</span>
+                </div>
+                <div id="satelliteDetailsContent">
+                    <div class="loading">Loading satellite details...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Satellite Comparison Modal -->
+        <div id="compareSatellitesModal" class="modal" style="display: none;">
+            <div class="modal-content" style="max-width: 900px;">
+                <div class="modal-header">
+                    <h3>Compare Satellites</h3>
+                    <span class="close" onclick="hideCompareSatellitesModal()">&times;</span>
+                </div>
+                <div id="satelliteComparisonContent">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="compareSat1">Select First Satellite</label>
+                            <select id="compareSat1" onchange="updateComparison()">
+                                <option value="">Choose satellite...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="compareSat2">Select Second Satellite</label>
+                            <select id="compareSat2" onchange="updateComparison()">
+                                <option value="">Choose satellite...</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="comparisonResults" style="margin-top: 30px;">
+                        <p style="text-align: center; color: #666;">Select two satellites to compare their specifications.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/auth.js"></script>
+    <script src="/js/satellites.js"></script>
+
+    <style>
+        /* Satellite-specific styles */
+        .satellite-type-optical {
+            border-left: 4px solid #4ecdc4;
+        }
+        
+        .satellite-type-radar {
+            border-left: 4px solid #45b7d1;
+        }
+        
+        .satellite-type-thermal {
+            border-left: 4px solid #f39c12;
+        }
+        
+        .satellite-type-multispectral {
+            border-left: 4px solid #9b59b6;
+        }
+        
+        .resolution-high {
+            color: #27ae60;
+            font-weight: bold;
+        }
+        
+        .resolution-medium {
+            color: #f39c12;
+        }
+        
+        .resolution-low {
+            color: #e74c3c;
+        }
+        
+        .search-box {
+            position: relative;
+        }
+        
+        .search-box::before {
+            content: "🔍";
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 1;
+        }
+        
+        /* Operator badges */
+        .operator-nasa {
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+        
+        .operator-esa {
+            background: linear-gradient(135deg, #003f7f, #0066cc);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+        
+        .operator-spacex {
+            background: linear-gradient(135deg, #000000, #333333);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+        
+        .operator-default {
+            background: linear-gradient(135deg, #95a5a6, #7f8c8d);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+        
+        /* Comparison table styles */
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        .comparison-table th,
+        .comparison-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .comparison-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+        }
+        
+        .comparison-table .better {
+            background: rgba(39, 174, 96, 0.1);
+            font-weight: bold;
+            color: #27ae60;
+        }
+        
+        .icon {
+            font-size: 2rem;
+            margin-bottom: 15px;
+            opacity: 0.8;
+        }
+        
+        .dashboard-card:hover .icon {
+            transform: scale(1.1);
+            transition: transform 0.3s ease;
+        }
+    </style>
+</body>
+</html>

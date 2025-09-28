@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Requests - Satellite Imagery System</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="/dashboard" class="nav-brand">📡 Satellite System</a>
+            <div class="nav-links">
+                <a href="/dashboard">Dashboard</a>
+                <a href="/tasks">Tasks</a>
+                <a href="/images">Images</a>
+                <a href="/satellites">Satellites</a>
+                <a href="/requests" class="active">Requests</a>
+                <a href="/reports">Reports</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="module-header">
+            <div>
+                <h1>📋 Image Requests</h1>
+                <p>Manage satellite imagery requests</p>
+            </div>
+            <div>
+                <a href="/requests/create" class="btn btn-success">+ New Request</a>
+                <a href="/dashboard" class="btn btn-secondary">Dashboard</a>
+            </div>
+        </div>
+        
+        <div class="card-grid">
+            <% if (requests && requests.length > 0) { %>
+                <% requests.forEach(request => { %>
+                    <div class="item-card">
+                        <h3 style="color: #2c3e50;">📋 Request #<%= request._id.toString().substr(-6).toUpperCase() %></h3>
+                        <p><strong>Type:</strong> <%= request.type || 'Image Request' %></p>
+                        <p><strong>Priority:</strong> <%= request.priority || 'Normal' %></p>
+                        <p><strong>Status:</strong> <span class="status-badge status-<%= request.status %>"><%= request.status %></span></p>
+                        <p><strong>Requested by:</strong> <%= request.requestedBy?.Name || 'Unknown' %></p>
+                        <p style="color: #666; margin: 10px 0;"><%= request.description || 'No description provided' %></p>
+                        <div style="margin-top: 20px;">
+                            <a href="/requests/<%= request._id %>" class="btn btn-primary">View Details</a>
+                        </div>
+                    </div>
+                <% }); %>
+            <% } else { %>
+                <div class="item-card" style="text-align: center; grid-column: 1/-1;">
+                    <h3>No Requests Found</h3>
+                    <p>No image requests have been submitted yet.</p>
+                    <a href="/requests/create" class="btn btn-primary">Create First Request</a>
+                </div>
+            <% } %>
+        </div>
+    </div>
+</body>
+</html>

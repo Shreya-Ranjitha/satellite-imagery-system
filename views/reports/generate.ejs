@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Generate Report - Satellite Imagery System</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="form-container">
+            <div style="text-align: center; margin-bottom: 30px;">
+                <h1 style="color: #2c3e50;">📊 Generate Report</h1>
+                <p style="color: #666;">Create a custom report for your satellite imagery system</p>
+            </div>
+
+            <form action="/api/reports/generate" method="POST" id="generateReportForm">
+                <div class="form-group">
+                    <label for="reportType">Report Type *</label>
+                    <select name="reportType" id="reportType" required>
+                        <option value="">Select report type...</option>
+                        <option value="system-overview">System Overview</option>
+                        <option value="task-summary">Task Summary</option>
+                        <option value="image-analytics">Image Analytics</option>
+                        <option value="performance">Performance Report</option>
+                        <option value="user-activity">User Activity</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="dateRange">Date Range *</label>
+                    <select name="dateRange" id="dateRange" required>
+                        <option value="7days">Last 7 days</option>
+                        <option value="30days" selected>Last 30 days</option>
+                        <option value="90days">Last 90 days</option>
+                        <option value="1year">Last year</option>
+                        <option value="all">All time</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="format">Output Format *</label>
+                    <select name="format" id="format" required>
+                        <option value="html">HTML Report</option>
+                        <option value="pdf">PDF Document</option>
+                        <option value="csv">CSV Export</option>
+                        <option value="json">JSON Data</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="includeCharts">
+                        <input type="checkbox" name="includeCharts" id="includeCharts" checked>
+                        Include Charts and Graphs
+                    </label>
+                </div>
+
+                <div class="form-actions">
+                    <a href="/reports" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-success">Generate Report</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('generateReportForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const data = Object.fromEntries(formData);
+            
+            // Show loading state
+            const submitBtn = this.querySelector('button[type="submit"]');
+            const originalText = submitBtn.textContent;
+            submitBtn.textContent = 'Generating...';
+            submitBtn.disabled = true;
+            
+            try {
+                const response = await fetch('/api/reports/generate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    alert('Report generated successfully!');
+                    window.location.href = '/reports';
+                } else {
+                    const error = await response.json();
+                    alert('Error: ' + (error.message || 'Failed to generate report'));
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error generating report. Please try again.');
+            } finally {
+                submitBtn.textContent = originalText;
+                submitBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

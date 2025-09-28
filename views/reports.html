@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analysis Reports - SIMS</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Analysis Reports</h1>
+            <div class="user-info" id="userInfo">
+                <div class="spinner"></div>
+            </div>
+            <div class="nav-links">
+                <a href="/dashboard">Dashboard</a>
+                <a href="/tasks">Tasks</a>
+                <a href="/satellites">Satellites</a>
+                <button onclick="logout()" class="logout-btn">Logout</button>
+            </div>
+        </div>
+
+        <div id="alert-container"></div>
+
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+                <h2>Analysis Reports Management</h2>
+                <div style="display: flex; gap: 10px;">
+                    <button onclick="showCreateReportModal()" class="btn" style="width: auto; padding: 12px 25px;">
+                        ➕ Create New Report
+                    </button>
+                    <button onclick="exportReports()" class="btn btn-secondary" style="width: auto; padding: 12px 25px;">
+                        📁 Export All
+                    </button>
+                </div>
+            </div>
+
+            <!-- Report Statistics -->
+            <div class="dashboard-grid" style="margin-bottom: 30px;">
+                <div class="dashboard-card">
+                    <div class="icon">📄</div>
+                    <h3 id="totalReports">0</h3>
+                    <p>Total Reports</p>
+                </div>
+                <div class="dashboard-card">
+                    <div class="icon">📅</div>
+                    <h3 id="reportsThisMonth">0</h3>
+                    <p>This Month</p>
+                </div>
+                <div class="dashboard-card">
+                    <div class="icon">👤</div>
+                    <h3 id="myReports">0</h3>
+                    <p>My Reports</p>
+                </div>
+                <div class="dashboard-card">
+                    <div class="icon">📈</div>
+                    <h3 id="avgReportsPerTask">0</h3>
+                    <p>Avg per Task</p>
+                </div>
+            </div>
+
+            <!-- Search and Filters -->
+            <div class="search-controls">
+                <div class="search-box">
+                    <input type="text" id="searchReports" placeholder="Search reports by ID, summary, or task..." 
+                           onkeyup="searchReports()" style="padding-left: 40px;">
+                </div>
+            </div>
+
+            <div class="form-row" style="margin-bottom: 25px;">
+                <div class="form-group">
+                    <label for="filterTask">Filter by Task</label>
+                    <select id="filterTask" onchange="filterReports()">
+                        <option value="">All Tasks</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="filterDateRange">Date Range</label>
+                    <select id="filterDateRange" onchange="filterReports()">
+                        <option value="">All Time</option>
+                        <option value="today">Today</option>
+                        <option value="week">This Week</option>
+                        <option value="month">This Month</option>
+                        <option value="quarter">This Quarter</option>
+                        <option value="year">This Year</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="filterAuthor">Filter by Author</label>
+                    <select id="filterAuthor" onchange="filterReports()">
+                        <option value="">All Authors</option>
+                        <option value="me">My Reports Only</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div style="margin-bottom: 20px; display: flex; gap: 10px; flex-wrap: wrap;">
+                <button onclick="showRecentReports()" class="btn btn-secondary" style="width: auto; padding: 8px 16px; font-size: 14px;">
+                    🕒 Recent Reports
+                </button>
+                <button onclick="showPendingReports()" class="btn btn-secondary" style="width: auto; padding: 8px 16px; font-size: 14px;">
+                    ⏳ Pending Review
+                </button>
+                <button onclick="generateSummaryReport()" class="btn btn-secondary" style="width: auto; padding: 8px 16px; font-size: 14px;">
+                    📋 Generate Summary
+                </button>
+            </div>
+
+            <!-- Reports Table -->
+            <div class="table-container">
+                <table id="reportsTable">
+                    <thead>
+                        <tr>
+                            <th>Report ID</th>
+                            <th>Task</th>
+                            <th>Generated By</th>
+                            <th>Generated Date</th>
+                            <th>Summary</th>
+                            <th>File</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reportsTableBody">
+                        <tr><td colspan="8" class="loading">Loading reports...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Create Report Modal -->
+        <div id="createReportModal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Create New Analysis Report</h3>
+                    <span class="close" onclick="hideCreateReportModal()">&times;</span>
+                </div>
+                <form id="createReportForm">
+                    <div class="form-group">
+                        <label for="reportTask">Associated Task *</label>
+                        <select id="reportTask" name="T_ID" required>
+                            <option value="">Select Task</option>
+                        </select>
+                        <small style="color: #666; font-size: 12px;">Select the task this report relates to</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="reportTitle">Report Title *</label>
+                        <input type="text" id="reportTitle" name="Title" required 
+                               placeholder="e.g., Vegetation Analysis - Amazon Basin Q3 2024">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="reportSummary">Executive Summary *</label>
+                        <textarea id="reportSummary" name="Summary" rows="4" required 
+                                placeholder="Provide a comprehensive summary of the analysis findings, methodology used, and key insights discovered..."></textarea>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="reportCategory">Category</label>
+                            <select id="reportCategory" name="Category">
+                                <option value="analysis">📈 Analysis</option>
+                                <option value="monitoring">📊 Monitoring</option>
+                                <option value="assessment">🔍 Assessment</option>
+                                <option value="change-detection">🔄 Change Detection</option>
+                                <option value="emergency">🚨 Emergency Response</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="reportConfidence">Confidence Level</label>
+                            <select id="reportConfidence" name="Confidence">
+                                <option value="high">High (>90%)</option>
+                                <option value="medium">Medium (70-90%)</option>
+                                <option value="low">Low (<70%)</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="reportMethodology">Methodology</label>
+                        <textarea id="reportMethodology" name="Methodology" rows="3" 
+                                placeholder="Describe the analysis methods, algorithms, and tools used..."></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="reportFile">Report File</label>
+                        <input type="file" id="reportFile" name="File" accept=".pdf,.doc,.docx,.txt,.xlsx">
+                        <small style="color: #666; font-size: 12px;">
+                            Accepted formats: PDF, DOC, DOCX, TXT, XLSX (Max: 10MB)
+                        </small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="reportKeywords">Keywords</label>
+                        <input type="text" id="reportKeywords" name="Keywords" 
+                               placeholder="e.g., vegetation, NDVI, deforestation, change detection">
+                        <small style="color: #666; font-size: 12px;">Comma-separated keywords for easier searching</small>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="button" onclick="hideCreateReportModal()" class="btn btn-secondary">Cancel</button>
+                        <button type="submit" class="btn">Create Report</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- View Report Modal -->
+        <div id="viewReportModal" class="modal" style="display: none;">
+            <div class="modal-content" style="max-width: 900px;">
+                <div class="modal-header">
+                    <h3>Report Details</h3>
+                    <span class="close" onclick="hideViewReportModal()">&times;</span>
+                </div>
+                <div id="reportDetailsContent">
+                    <div class="loading">Loading report details...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Edit Report Modal -->
+        <div id="editReportModal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Edit Report</h3>
+                    <span class="close" onclick="hideEditReportModal()">&times;</span>
+                </div>
+                <form id="editReportForm">
+                    <input type="hidden" id="editReportId" name="reportId">
+                    <div class="form-group">
+                        <label for="editReportTitle">Report Title *</label>
+                        <input type="text" id="editReportTitle" name="Title" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editReportSummary">Executive Summary *</label>
+                        <textarea id="editReportSummary" name="Summary" rows="4" required></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="editReportCategory">Category</label>
+                            <select id="editReportCategory" name="Category">
+                                <option value="analysis">📈 Analysis</option>
+                                <option value="monitoring">📊 Monitoring</option>
+                                <option value="assessment">🔍 Assessment</option>
+                                <option value="change-detection">🔄 Change Detection</option>
+                                <option value="emergency">🚨 Emergency Response</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="editReportStatus">Status</label>
+                            <select id="editReportStatus" name="Status">
+                                <option value="draft">📝 Draft</option>
+                                <option value="review">👁️ Under Review</option>
+                                <option value="approved">✅ Approved</option>
+                                <option value="published">🌐 Published</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" onclick="hideEditReportModal()" class="btn btn-secondary">Cancel</button>
+                        <button type="submit" class="btn">Update Report</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Report Analytics Modal -->
+        <div id="analyticsModal" class="modal" style="display: none;">
+            <div class="modal-content" style="max-width: 1000px;">
+                <div class="modal-header">
+                    <h3>Report Analytics</h3>
+                    <span class="close" onclick="hideAnalyticsModal()">&times;</span>
+                </div>
+                <div id="analyticsContent">
+                    <div class="dashboard-grid">
+                        <div class="dashboard-card">
+                            <h3 id="totalReportsAnalytics">0</h3>
+                            <p>Total Reports Generated</p>
+                        </div>
+                        <div class="dashboard-card">
+                            <h3 id="avgReportsPerMonth">0</h3>
+                            <p>Avg Reports/Month</p>
+                        </div>
+                        <div class="dashboard-card">
+                            <h3 id="mostActiveAuthor">-</h3>
+                            <p>Most Active Author</p>
+                        </div>
+                        <div class="dashboard-card">
+                            <h3 id="pendingReviewCount">0</h3>
+                            <p>Pending Review</p>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 30px;">
+                        <h4>Recent Activity</h4>
+                        <div id="recentActivity" style="max-height: 300px; overflow-y: auto; margin-top: 15px;">
+                            <div class="loading">Loading activity...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/auth.js"></script>
+    <script src="/js/reports.js"></script>
+
+    <style>
+        /* Report-specific styles */
+        .report-category-analysis {
+            border-left: 4px solid #3498db;
+        }
+        
+        .report-category-monitoring {
+            border-left: 4px solid #2ecc71;
+        }
+        
+        .report-category-assessment {
+            border-left: 4px solid #f39c12;
+        }
+        
+        .report-category-change-detection {
+            border-left: 4px solid #9b59b6;
+        }
+        
+        .report-category-emergency {
+            border-left: 4px solid #e74c3c;
+        }
+        
+        .confidence-high {
+            color: #27ae60;
+            font-weight: bold;
+        }
+        
+        .confidence-medium {
+            color: #f39c12;
+            font-weight: bold;
+        }
+        
+        .confidence-low {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+        
+        .search-box {
+            position: relative;
+        }
+        
+        .search-box::before {
+            content: "🔍";
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 1;
+        }
+        
+        /* Status badges for reports */
+        .status-draft {
+            background: linear-gradient(135deg, #bdc3c7, #95a5a6);
+            color: white;
+        }
+        
+        .status-review {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            color: white;
+        }
+        
+        .status-approved {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+            color: white;
+        }
+        
+        .status-published {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+        }
+        
+        /* File type indicators */
+        .file-pdf::before {
+            content: "📄 ";
+        }
+        
+        .file-doc::before {
+            content: "📝 ";
+        }
+        
+        .file-xlsx::before {
+            content: "📊 ";
+        }
+        
+        .file-txt::before {
+            content: "📋 ";
+        }
+        
+        /* Activity timeline */
+        .activity-item {
+            padding: 15px;
+            border-left: 3px solid #3498db;
+            margin-bottom: 15px;
+            background: #f8f9fa;
+            border-radius: 0 8px 8px 0;
+        }
+        
+        .activity-item .activity-time {
+            color: #7f8c8d;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .activity-item .activity-description {
+            margin-top: 5px;
+            color: #2c3e50;
+        }
+        
+        /* Quick stats */
+        .quick-stat {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            background: rgba(52, 152, 219, 0.1);
+            border-radius: 20px;
+            margin: 5px;
+            font-size: 14px;
+            font-weight: 500;
+            color: #2980b9;
+        }
+        
+        /* Report preview */
+        .report-preview {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        
+        .report-preview h4 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+        
+        .report-preview .metadata {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #e9ecef;
+        }
+        
+        .report-preview .metadata-item {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .report-preview .metadata-label {
+            font-size: 12px;
+            color: #7f8c8d;
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            margin-bottom: 5px;
+        }
+        
+        .report-preview .metadata-value {
+            color: #2c3e50;
+            font-weight: 500;
+        }
+    </style>
+</body>
+</html>

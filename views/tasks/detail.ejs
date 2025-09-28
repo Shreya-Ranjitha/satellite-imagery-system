@@ -1,0 +1,105 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title><%= task.T_ID %> - Task Details</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .detail-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .detail-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+        }
+        .detail-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 30px;
+            margin: 20px 0;
+        }
+        .detail-section {
+            background: white;
+            border: 1px solid #e1e5e9;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .detail-section h3 {
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        .status-badge {
+            padding: 6px 15px;
+            border-radius: 25px;
+            font-size: 14px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .status-pending { background: #fff3cd; color: #856404; }
+        .status-in-progress { background: #cce5ff; color: #004085; }
+        .status-completed { background: #d4edda; color: #155724; }
+        .status-cancelled { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+    <div class="detail-container">
+        <div class="detail-header">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <h1>📋 <%= task.T_ID %></h1>
+                    <p style="opacity: 0.9; margin: 10px 0;">Task Details & Information</p>
+                </div>
+                <div>
+                    <a href="/tasks" class="btn btn-secondary">← Back to Tasks</a>
+                    <a href="/dashboard" class="btn btn-secondary">Dashboard</a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="detail-grid">
+            <div class="detail-section">
+                <h3>📝 Task Information</h3>
+                <div style="margin-bottom: 20px;">
+                    <p><strong>Task ID:</strong> <%= task.T_ID %></p>
+                    <p><strong>Type:</strong> <%= task.Type.toUpperCase() %></p>
+                    <p><strong>Status:</strong> <span class="status-badge status-<%= task.Status %>"><%= task.Status %></span></p>
+                </div>
+                <div>
+                    <h4 style="color: #555; margin-bottom: 10px;">Description</h4>
+                    <p style="line-height: 1.6; background: #f8f9fa; padding: 15px; border-radius: 8px;"><%= task.Description %></p>
+                </div>
+            </div>
+            
+            <div>
+                <div class="detail-section" style="margin-bottom: 20px;">
+                    <h3>👤 Assignment</h3>
+                    <% if (task.Assigned_To) { %>
+                        <p><strong>Name:</strong> <%= task.Assigned_To.Name %></p>
+                        <p><strong>Email:</strong> <%= task.Assigned_To.Email %></p>
+                        <p><strong>Role:</strong> <%= task.Assigned_To.Role %></p>
+                    <% } else { %>
+                        <p style="color: #6c757d; font-style: italic;">No assignment information available.</p>
+                    <% } %>
+                </div>
+                
+                <div class="detail-section">
+                    <h3>⏰ Timeline</h3>
+                    <p><strong>Created:</strong><br><%= new Date(task.createdAt).toLocaleString() %></p>
+                    <p><strong>Updated:</strong><br><%= new Date(task.updatedAt).toLocaleString() %></p>
+                    <% if (task.Comp_Date) { %>
+                        <p><strong>Completed:</strong><br><%= new Date(task.Comp_Date).toLocaleString() %></p>
+                    <% } %>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Create Request - Satellite Imagery System</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="form-container">
+            <div style="text-align: center; margin-bottom: 30px;">
+                <h1 style="color: #2c3e50;">📋 Create New Request</h1>
+                <p style="color: #666;">Submit a new satellite imagery request</p>
+            </div>
+
+            <form action="/api/requests" method="POST" id="createRequestForm">
+                <div class="form-group">
+                    <label for="type">Request Type *</label>
+                    <select name="type" id="type" required>
+                        <option value="">Select request type...</option>
+                        <option value="imagery">Satellite Imagery</option>
+                        <option value="analysis">Image Analysis</option>
+                        <option value="monitoring">Area Monitoring</option>
+                        <option value="emergency">Emergency Imaging</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="priority">Priority *</label>
+                    <select name="priority" id="priority" required>
+                        <option value="low">Low</option>
+                        <option value="normal" selected>Normal</option>
+                        <option value="high">High</option>
+                        <option value="urgent">Urgent</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="description">Description *</label>
+                    <textarea name="description" id="description" required 
+                        placeholder="Describe your imagery request in detail..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="location">Target Location</label>
+                    <input type="text" name="location" id="location" 
+                        placeholder="Coordinates or location description...">
+                </div>
+
+                <div class="form-actions">
+                    <a href="/requests" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-success">Submit Request</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('createRequestForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const data = Object.fromEntries(formData);
+            
+            try {
+                const response = await fetch('/api/requests', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                if (response.ok) {
+                    alert('Request submitted successfully!');
+                    window.location.href = '/requests';
+                } else {
+                    const error = await response.json();
+                    alert('Error: ' + (error.message || 'Failed to submit request'));
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error submitting request. Please try again.');
+            }
+        });
+    </script>
+</body>
+</html>

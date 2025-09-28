@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Satellites - Satellite Imagery System</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="/dashboard" class="nav-brand">📡 Satellite System</a>
+            <div class="nav-links">
+                <a href="/dashboard">Dashboard</a>
+                <a href="/tasks">Tasks</a>
+                <a href="/images">Images</a>
+                <a href="/satellites" class="active">Satellites</a>
+                <a href="/requests">Requests</a>
+                <a href="/reports">Reports</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="module-header">
+            <div>
+                <h1>🛰️ Satellite Management</h1>
+                <p>Monitor and manage satellite fleet</p>
+            </div>
+            <div>
+                <a href="/satellites/add" class="btn btn-success">+ Add Satellite</a>
+                <a href="/dashboard" class="btn btn-secondary">Dashboard</a>
+            </div>
+        </div>
+        
+        <div class="card-grid">
+            <% if (satellites && satellites.length > 0) { %>
+                <% satellites.forEach(satellite => { %>
+                    <div class="item-card">
+                        <h3 style="color: #2c3e50;">🛰️ <%= satellite.name %></h3>
+                        <p><strong>Type:</strong> <%= satellite.type || 'Unknown' %></p>
+                        <p><strong>Status:</strong> <span class="status-badge status-<%= satellite.status %>"><%= satellite.status %></span></p>
+                        <p><strong>Orbit:</strong> <%= satellite.orbit || 'Not specified' %></p>
+                        <div style="margin-top: 20px;">
+                            <a href="/satellites/<%= satellite._id %>" class="btn btn-primary">View Details</a>
+                        </div>
+                    </div>
+                <% }); %>
+            <% } else { %>
+                <div class="item-card" style="text-align: center; grid-column: 1/-1;">
+                    <h3>No Satellites Found</h3>
+                    <p>No satellites have been registered yet.</p>
+                    <a href="/satellites/add" class="btn btn-primary">Add First Satellite</a>
+                </div>
+            <% } %>
+        </div>
+    </div>
+</body>
+</html>

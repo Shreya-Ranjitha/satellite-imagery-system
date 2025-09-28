@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Management - SIMS</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 Task Management</h1>
+            <div class="user-info" id="userInfo">
+                <div class="spinner"></div>
+            </div>
+            <div class="nav-links">
+                <a href="/dashboard">Dashboard</a>
+                <a href="/satellites">Satellites</a>
+                <a href="/reports">Reports</a>
+                <button onclick="logout()" class="logout-btn">Logout</button>
+            </div>
+        </div>
+
+        <div id="alert-container"></div>
+
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+                <h2>Task Management</h2>
+                <button onclick="showCreateTaskModal()" class="btn" style="width: auto; padding: 12px 25px;">
+                    ➕ Create New Task
+                </button>
+            </div>
+
+            <!-- Task Statistics -->
+            <div class="dashboard-grid" style="margin-bottom: 30px;">
+                <div class="dashboard-card">
+                    <h3 id="totalTasks">0</h3>
+                    <p>Total Tasks</p>
+                </div>
+                <div class="dashboard-card">
+                    <h3 id="pendingTasks">0</h3>
+                    <p>Pending</p>
+                </div>
+                <div class="dashboard-card">
+                    <h3 id="inProgressTasks">0</h3>
+                    <p>In Progress</p>
+                </div>
+                <div class="dashboard-card">
+                    <h3 id="completedTasks">0</h3>
+                    <p>Completed</p>
+                </div>
+            </div>
+
+            <!-- Search and Filters -->
+            <div class="search-controls">
+                <div class="search-box">
+                    <input type="text" id="searchTasks" placeholder="Search tasks by ID, description, or assigned user..." 
+                           onkeyup="searchTasks()" style="padding-left: 40px;">
+                </div>
+            </div>
+
+            <div class="form-row" style="margin-bottom: 25px;">
+                <div class="form-group">
+                    <label for="filterType">Filter by Type</label>
+                    <select id="filterType" onchange="filterTasks()">
+                        <option value="">All Types</option>
+                        <option value="surveillance">Surveillance</option>
+                        <option value="mapping">Mapping</option>
+                        <option value="monitoring">Monitoring</option>
+                        <option value="analysis">Analysis</option>
+                        <option value="emergency">Emergency</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="filterStatus">Filter by Status</label>
+                    <select id="filterStatus" onchange="filterTasks()">
+                        <option value="">All Status</option>
+                        <option value="pending">Pending</option>
+                        <option value="in-progress">In Progress</option>
+                        <option value="completed">Completed</option>
+                        <option value="cancelled">Cancelled</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Tasks Table -->
+            <div class="table-container">
+                <table id="tasksTable">
+                    <thead>
+                        <tr>
+                            <th>Task ID</th>
+                            <th>Type</th>
+                            <th>Status</th>
+                            <th>Description</th>
+                            <th>Assigned To</th>
+                            <th>Created</th>
+                            <th>Completion Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tasksTableBody">
+                        <tr><td colspan="8" class="loading">Loading tasks...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Create Task Modal -->
+        <div id="createTaskModal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Create New Task</h3>
+                    <span class="close" onclick="hideCreateTaskModal()">&times;</span>
+                </div>
+                <form id="createTaskForm">
+                    <div class="form-group">
+                        <label for="taskType">Task Type *</label>
+                        <select id="taskType" name="Type" required>
+                            <option value="">Select Type</option>
+                            <option value="surveillance">🔍 Surveillance</option>
+                            <option value="mapping">🗺️ Mapping</option>
+                            <option value="monitoring">📊 Monitoring</option>
+                            <option value="analysis">📈 Analysis</option>
+                            <option value="emergency">🚨 Emergency</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="taskDescription">Description *</label>
+                        <textarea id="taskDescription" name="Description" rows="4" required 
+                                placeholder="Enter detailed task description including objectives, area of interest, and specific requirements..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="taskAssignedTo">Assign To</label>
+                        <select id="taskAssignedTo" name="Assigned_To">
+                            <option value="">Self-assigned</option>
+                        </select>
+                        <small style="color: #666; font-size: 12px;">Leave empty to assign to yourself</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="taskPriority">Priority</label>
+                        <select id="taskPriority" name="Priority">
+                            <option value="normal">Normal</option>
+                            <option value="high">High</option>
+                            <option value="urgent">Urgent</option>
+                        </select>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" onclick="hideCreateTaskModal()" class="btn btn-secondary">Cancel</button>
+                        <button type="submit" class="btn">Create Task</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Edit Task Modal -->
+        <div id="editTaskModal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Edit Task</h3>
+                    <span class="close" onclick="hideEditTaskModal()">&times;</span>
+                </div>
+                <form id="editTaskForm">
+                    <input type="hidden" id="editTaskId" name="taskId">
+                    <div class="form-group">
+                        <label for="editTaskType">Task Type *</label>
+                        <select id="editTaskType" name="Type" required>
+                            <option value="surveillance">🔍 Surveillance</option>
+                            <option value="mapping">🗺️ Mapping</option>
+                            <option value="monitoring">📊 Monitoring</option>
+                            <option value="analysis">📈 Analysis</option>
+                            <option value="emergency">🚨 Emergency</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="editTaskStatus">Status *</label>
+                        <select id="editTaskStatus" name="Status" required>
+                            <option value="pending">📋 Pending</option>
+                            <option value="in-progress">⚡ In Progress</option>
+                            <option value="completed">✅ Completed</option>
+                            <option value="cancelled">❌ Cancelled</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="editTaskDescription">Description *</label>
+                        <textarea id="editTaskDescription" name="Description" rows="4" required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="editTaskCompDate">Completion Date</label>
+                        <input type="date" id="editTaskCompDate" name="Comp_Date">
+                        <small style="color: #666; font-size: 12px;">Auto-filled when status is set to completed</small>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" onclick="hideEditTaskModal()" class="btn btn-secondary">Cancel</button>
+                        <button type="submit" class="btn">Update Task</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- View Task Details Modal -->
+        <div id="viewTaskModal" class="modal" style="display: none;">
+            <div class="modal-content" style="max-width: 700px;">
+                <div class="modal-header">
+                    <h3>Task Details</h3>
+                    <span class="close" onclick="hideViewTaskModal()">&times;</span>
+                </div>
+                <div id="taskDetailsContent">
+                    <div class="loading">Loading task details...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/auth.js"></script>
+    <script src="/js/tasks.js"></script>
+
+    <style>
+        /* Task-specific styles */
+        .priority-high {
+            border-left: 4px solid #ff6b6b;
+        }
+        
+        .priority-urgent {
+            border-left: 4px solid #e74c3c;
+            background: rgba(231, 76, 60, 0.05);
+        }
+        
+        .task-type-emergency {
+            background: rgba(255, 107, 107, 0.1);
+        }
+        
+        .search-box {
+            position: relative;
+        }
+        
+        .search-box::before {
+            content: "🔍";
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 1;
+        }
+        
+        /* Status indicators */
+        .status-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .status-pending .status-indicator {
+            background: #ffd93d;
+        }
+        
+        .status-in-progress .status-indicator {
+            background: #6bcf7f;
+            animation: pulse 2s infinite;
+        }
+        
+        .status-completed .status-indicator {
+            background: #4ecdc4;
+        }
+        
+        .status-cancelled .status-indicator {
+            background: #ff6b6b;
+        }
+        
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(107, 207, 127, 0.7);
+            }
+            70% {
+                box-shadow: 0 0 0 10px rgba(107, 207, 127, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(107, 207, 127, 0);
+            }
+        }
+    </style>
+</body>
+</html>
